@@ -1,0 +1,31 @@
+{
+  "backend": "wgpu",
+  "host": "matmul_blocked",
+  "seed": "baseline.wgsl",
+  "contract": [
+    "fn matmul_blocked_f32",
+    "struct Params",
+    "fn epi("
+  ],
+  "baseline_sources": [
+    "wgpu/src/kernels/matmul.rs",
+    "wgpu/src/kernels/shaders.rs"
+  ],
+  "checks": [[4, 4, 4], [12, 20, 36], [148, 28, 12], [20, 132, 100]],
+  "shapes": [
+    {"dims": [9216, 16, 16], "weight": 3},
+    {"dims": [2304, 16, 16], "weight": 2},
+    {"dims": [2304, 16, 72], "weight": 1},
+    {"dims": [2304, 24, 16], "weight": 1},
+    {"dims": [576, 24, 24], "weight": 1},
+    {"dims": [576, 24, 88], "weight": 1},
+    {"dims": [576, 24, 96], "weight": 1},
+    {"dims": [576, 72, 24], "weight": 1},
+    {"dims": [576, 88, 24], "weight": 1},
+    {"dims": [576, 128, 24], "weight": 1},
+    {"dims": [144, 32, 96], "weight": 2},
+    {"dims": [144, 32, 128], "weight": 3},
+    {"dims": [144, 96, 32], "weight": 3},
+    {"dims": [144, 128, 32], "weight": 2}
+  ]
+}

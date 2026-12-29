@@ -1,0 +1,55 @@
+max_iterations: 30
+checkpoint_interval: 1          # small files, and a stopped search loses nothing
+language: "wgsl"
+diff_based_evolution: false     # one small file: full rewrites are more robust than diffs
+max_code_length: 40000          # the default, 10000, silently rejects wide unrolls
+
+llm:
+  provider: "claude_code"
+  models:
+    - name: "sonnet"
+      weight: 1.0
+      max_tokens: 16000
+      max_budget_usd: 2.00      # per call; a call that goes over it is lost, not truncated
+      timeout: 1500
+      retries: 1
+
+prompt:
+  num_top_programs: 3
+  include_artifacts: true       # compiler errors, wrong elements and per-shape speedups
+  system_message: |
+    You are optimizing a WGSL compute kernel of tract, a neural network inference engine: a whole
+    squeeze-and-excitation gate, two chained matrix-vector products, in one WebGPU dispatch.
+
+    FIXED CONTRACT: keep the entry point gemv_pair_f32, the Params struct and the nine bindings (0 x,
+    1 w1, 2 w2, 3 to 6 extra0 to extra3, 7 outp, 8 params) exactly as given. All offsets and strides
+    are in elements and come from params. With scale = extra3[off_extra[3]]:
+      hidden[j] = max(extra0[j] + sum over kk of x[kk] * scale * w1[kk][j], extra1[0])   for j < r
+      out[c] = sigmoid(extra2[c] + sum over j of hidden[j] * w2[j][c])                   for c < n
+    mode_extra tells a per-index operand (1) from a single value (0). In practice every fast stride is
+    1, but keep reading them from params. Match an f64 reference within 1e-4.
+    Exactly ONE workgroup is dispatched; you choose @workgroup_size, up to 1024 threads, and up to
+    16 KB of var<workgroup>. Only f32, no subgroup operations, no enable directives.
+    k, r and n have no guaranteed divisor: every unrolled loop needs a tail. r and n are at
+    most 256, as tract checks; k has no upper bound, so do not stage x in a fixed-size array
+    without a fallback.
+
+    SCORE: tract's time / your time, summed over (k, r, n) = 128x32x128, 96x24x96, 24x24x24, 16x16x16
+    and 16x8x16. 1.0 is parity with the kernel tract ships, which is the program you start from.
+    Incorrect output scores 0.
+
+    The current kernel already unrolls both sums by 10, the second into ten accumulators, on 256
+    threads of which few have a row to work on. Look elsewhere too: splitting k across threads with a
+    tree reduction, vec4 loads when a stride is 1, staging x * scale once, a smaller workgroup.
+
+    Return one COMPLETE .wgsl file.
+
+database:
+  population_size: 60
+  num_islands: 3
+
+evaluator:
+  timeout: 1800                 # includes waiting for the machine lock
+  max_retries: 0                # a rejected candidate stays rejected
+  parallel_evaluations: 4       # parallel model calls; timing itself is serialised
+  cascade_evaluation: false

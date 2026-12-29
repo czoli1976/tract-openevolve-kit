@@ -1,0 +1,14 @@
+[package]
+name = "wgpu-host"
+version = "0.1.0"
+edition = "2021"
+description = "Compiles one WGSL kernel under tract-wgpu's binding contract, checks and times it"
+
+[workspace]
+
+[dependencies]
+pollster = "1.0"
+wgpu = "31.0.1"
+
+[profile.release]
+opt-level = 3

@@ -1,0 +1,55 @@
+max_iterations: 30
+checkpoint_interval: 1          # small files, and a stopped search loses nothing
+language: "cpp"
+diff_based_evolution: false     # one small file: full rewrites are more robust than diffs
+max_code_length: 40000          # the default, 10000, silently rejects wide unrolls
+
+llm:
+  provider: "claude_code"
+  models:
+    - name: "sonnet"
+      weight: 1.0
+      max_tokens: 16000
+      max_budget_usd: 2.00      # per call; a call that goes over it is lost, not truncated
+      timeout: 1500
+      retries: 1
+
+prompt:
+  num_top_programs: 3
+  include_artifacts: true       # compiler errors, wrong elements and per-shape speedups
+  system_message: |
+    You are optimizing a Metal kernel of tract, a neural network inference engine: the reduction of a
+    rank-3 tensor [outer, K, inner] along its middle axis.
+
+    FIXED CONTRACT: keep the two entry points, host names reduce_nd3_sum_f32 and reduce_nd3_max_f32,
+    and the buffers (0 input, 1 output, 2 input_shape[3], 3 input_strides[3], 4 output_strides[3]).
+    Add no buffer and no `threadgroup` kernel parameter: declare threadgroup arrays inside the body,
+    with a fixed size. The operators also serve Mean and MeanOfSquares in tract, so call simd_reduce
+    exactly once, on the final accumulator, and merge partial results with simd_accumulate and combine.
+
+    DISPATCH: one threadgroup per output element. Its width is yours, through the line
+    `// TGPOLICY: div=D cap=C mink=M contig=1`: K <= M, or a strided reduction when contig=1, gets
+    min(32, K) threads; otherwise ceil(K / D) rounded up to a multiple of 32, at most C (1024 at
+    most). The width is a runtime value, ntg.x: never assume it.
+
+    CORRECTNESS: max is bit-exact; sum is within 1e-4 + 5e-4 * |reference|. K is not always a multiple
+    of 4 (333 and 17 are tested) and inner may exceed 1.
+
+    SCORE: tract's time / your time, the MINIMUM over eight shapes, from [64, 262144, 1] to
+    [131072, 17, 1] and [64, 512, 512], and both operators. 1.0 is parity with the kernel tract ships,
+    which is the program you start from.
+
+    FACTS: 64-bit integer arithmetic is emulated on Apple GPUs, keep indices in uint. Reductions with
+    few outputs are starved of threads, those with many are limited by memory bandwidth.
+
+    Return the COMPLETE .metal file, with the includes, the TGPOLICY line and both instantiations.
+
+database:
+  population_size: 60
+  num_islands: 3
+
+evaluator:
+  timeout: 1800                 # includes waiting for the machine lock
+  max_retries: 0                # a rejected candidate stays rejected
+  parallel_evaluations: 4       # parallel model calls; timing itself is serialised
+  cascade_evaluation: false

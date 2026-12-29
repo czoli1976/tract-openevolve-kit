@@ -1,0 +1,16 @@
+diff --git a/openevolve/llm/claude_code.py b/openevolve/llm/claude_code.py
+index 8b61395..a8ff55b 100644
+--- a/openevolve/llm/claude_code.py
++++ b/openevolve/llm/claude_code.py
+@@ -77,6 +77,11 @@ class ClaudeCodeLLM(LLMInterface):
+             "--model",
+             self.model,
+             "--no-session-persistence",
++            # Plain text generation: no agent tool loop, and none of the user's
++            # CLAUDE.md, skills, hooks, plugins or MCP servers in the prompt.
++            "--tools",
++            "",
++            "--safe-mode",
+             "--output-format",
+             "text",
+         ]

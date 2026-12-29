@@ -1,0 +1,9 @@
+[package]
+name = "dump-shader"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+tract-wgpu = { path = "@TRACT_DIR@/wgpu" }

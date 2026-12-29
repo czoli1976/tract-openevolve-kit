@@ -1,0 +1,34 @@
+{
+  "backend": "metal",
+  "host": "reduce_nd3",
+  "seed": "baseline.metal",
+  "entries": [
+    "reduce_nd3_sum_f32",
+    "reduce_nd3_max_f32"
+  ],
+  "reps": 8,
+  "trials": 16,
+  "baseline_sources": [
+    "metal/src/kernels/nn/nn_ops.metal",
+    "metal/src/kernels/nn/reduce.rs"
+  ],
+  "checks": [
+    {"dims": [8, 1027, 1], "mode": 1},
+    {"dims": [8, 1027, 1], "mode": 2},
+    {"dims": [8, 1027, 1], "mode": 3},
+    {"dims": [8, 1027, 1], "mode": 4},
+    {"dims": [5, 1, 3], "mode": 0},
+    {"dims": [3, 39, 7], "mode": 3},
+    {"dims": [7, 258, 1], "mode": 4}
+  ],
+  "shapes": [
+    {"dims": [64, 262144, 1]},
+    {"dims": [256, 65536, 1]},
+    {"dims": [1024, 16384, 1]},
+    {"dims": [16384, 1024, 1]},
+    {"dims": [32768, 333, 1]},
+    {"dims": [65536, 64, 1]},
+    {"dims": [131072, 17, 1]},
+    {"dims": [64, 512, 512]}
+  ]
+}

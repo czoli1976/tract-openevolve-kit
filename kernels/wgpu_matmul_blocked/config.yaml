@@ -1,0 +1,55 @@
+max_iterations: 30
+checkpoint_interval: 1          # small files, and a stopped search loses nothing
+language: "wgsl"
+diff_based_evolution: false     # one small file: full rewrites are more robust than diffs
+max_code_length: 40000          # the default, 10000, silently rejects wide unrolls
+
+llm:
+  provider: "claude_code"
+  models:
+    - name: "sonnet"
+      weight: 1.0
+      max_tokens: 16000
+      max_budget_usd: 2.00      # per call; a call that goes over it is lost, not truncated
+      timeout: 1500
+      retries: 1
+
+prompt:
+  num_top_programs: 3
+  include_artifacts: true       # compiler errors, wrong elements and per-shape speedups
+  system_message: |
+    You are optimizing a WGSL compute kernel of tract, a neural network inference engine: the
+    small-matrix product behind pointwise convolutions, run through WebGPU.
+
+    FIXED CONTRACT: keep the entry point matmul_blocked_f32, the Params struct, the epi() function
+    and the five bindings (0 a4, 1 b4, 2 extra0, 3 c4, 4 params) exactly as given. Every output goes
+    through epi(value, column, flat_output_index). Layout: A is (k, m) with m contiguous, B is (k, n)
+    with n contiguous, C is (n, m) with m contiguous. C[col][row] = epi(sum over kk of
+    A[kk][row] * B[kk][col]). m, n and k are any multiples of 4: k is NOT always a multiple of 8, so
+    an unrolled loop needs a tail. Match an f64 reference within 1e-4.
+    Only f32, no subgroup operations, no enable directives, at most 16 KB of var<workgroup> and 1024
+    threads per workgroup.
+
+    DISPATCH IS YOURS: declare it with the lines `//WG: <threads>` and `//BLOCK: <rows per thread>
+    <columns per thread>`. @workgroup_size takes one number and must equal //WG. The host dispatches
+    ceil(ceil(m / rows) * ceil(n / columns) / WG) workgroups along x; surplus threads must return.
+
+    SCORE: tract's time / your time, summed over the shapes of a segmentation model: m from 144 to
+    9216, k from 16 to 128, n from 16 to 128, many of them tall and thin. 1.0 is parity with the
+    kernel tract ships, which is the program you start from. Incorrect output scores 0.
+
+    The current kernel already unrolls k by 8 into four accumulators with 192 threads per workgroup.
+    Look elsewhere too: a different tile per thread, sharing loads of a k-slice through workgroup
+    memory, a two-dimensional mapping so neighbours share a row of A, cheaper tile index arithmetic.
+
+    Return one COMPLETE .wgsl file.
+
+database:
+  population_size: 60
+  num_islands: 3
+
+evaluator:
+  timeout: 1800                 # includes waiting for the machine lock
+  max_retries: 0                # a rejected candidate stays rejected
+  parallel_evaluations: 4       # parallel model calls; timing itself is serialised
+  cascade_evaluation: false

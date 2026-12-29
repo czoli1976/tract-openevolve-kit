@@ -1,0 +1,21 @@
+{
+  "backend": "wgpu",
+  "host": "gemv_pair",
+  "seed": "baseline.wgsl",
+  "contract": [
+    "fn gemv_pair_f32",
+    "struct Params"
+  ],
+  "baseline_sources": [
+    "wgpu/src/kernels/gemv_pair.rs",
+    "wgpu/src/kernels/shaders.rs"
+  ],
+  "checks": [[1, 1, 1], [13, 7, 11], [50, 33, 256], [101, 64, 5], [300, 16, 20], [20, 256, 20]],
+  "shapes": [
+    {"dims": [128, 32, 128], "weight": 2},
+    {"dims": [96, 24, 96], "weight": 3},
+    {"dims": [24, 24, 24], "weight": 1},
+    {"dims": [16, 16, 16], "weight": 2},
+    {"dims": [16, 8, 16], "weight": 1}
+  ]
+}

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Runs the kit's command line in the environment setup.sh made.
+set -euo pipefail
+KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+HOME_DIR="${TRACT_EVOLVE_HOME:-$HOME/tract-evolve}"
+PY="$HOME_DIR/venv/bin/python"
+[ -x "$PY" ] || { echo "not set up yet: run $KIT/setup.sh" >&2; exit 2; }
+for d in "$HOME/.cargo/bin" "$HOME/.npm-global/bin" "$HOME/.local/bin" "$HOME/.wasmtime/bin"; do
+  [ -d "$d" ] && PATH="$PATH:$d"
+done
+export PATH PYTHONDONTWRITEBYTECODE=1
+exec "$PY" "$KIT/adapter/cli.py" "$@"
